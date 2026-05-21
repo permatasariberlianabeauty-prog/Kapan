@@ -33,6 +33,7 @@ $_contact = contact_get();
 <link rel="stylesheet" href="<?= e(asset_url('assets/css/animations.css')) ?>">
 <link rel="stylesheet" href="<?= e(asset_url('assets/css/style.css')) ?>">
 <link rel="stylesheet" href="<?= e(asset_url('assets/css/mobile.css')) ?>">
+<link rel="stylesheet" href="<?= e(asset_url('assets/css/premium.css')) ?>">
 </head>
 <body class="<?= e($_bodyClass) ?> <?= $_isAdmin ? 'admin-layout' : 'member-layout' ?>" data-page="<?= e($_activePage) ?>">
 

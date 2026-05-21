@@ -915,3 +915,527 @@ INSERT INTO `vouchers` (`code`,`name`,`type`,`value_type`,`value`,`min_vip`,`max
 ('HEMAT5','Diskon 5% Beli Produk','product_discount','percent',5.00,0,99,1000,1,0,'balance','active'),
 ('TOPUP10','Bonus Top Up 10%','topup_bonus','percent',10.00,1,99,500,1,50000,'bonus_balance','active'),
 ('FREE10K','Saldo Gratis Rp 10.000','cash_redeem','fixed',10000.00,0,99,100,1,0,'bonus_balance','active');
+
+
+
+-- =====================================================
+-- NOXARA v2 - ADDITIONAL TABLES
+-- =====================================================
+SET FOREIGN_KEY_CHECKS = 0;
+
+-- =====================================================
+-- TOPUPS - Riwayat isi ulang via QRIS
+-- =====================================================
+CREATE TABLE IF NOT EXISTS `topups` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `user_id` INT UNSIGNED NOT NULL,
+  `ref_code` VARCHAR(40) NOT NULL,
+  `amount` DECIMAL(18,2) NOT NULL,
+  `unique_nominal` DECIMAL(18,2) NOT NULL DEFAULT 0,
+  `total_amount` DECIMAL(18,2) NOT NULL,
+  `voucher_code` VARCHAR(50) DEFAULT NULL,
+  `bonus_amount` DECIMAL(18,2) NOT NULL DEFAULT 0,
+  `provider` VARCHAR(40) NOT NULL DEFAULT 'cashify',
+  `provider_trx_id` VARCHAR(120) DEFAULT NULL,
+  `qr_string` TEXT DEFAULT NULL,
+  `qr_image_url` TEXT DEFAULT NULL,
+  `package_ids` VARCHAR(255) DEFAULT NULL,
+  `status` ENUM('pending','paid','expired','cancelled','failed') NOT NULL DEFAULT 'pending',
+  `expires_at` DATETIME DEFAULT NULL,
+  `paid_at` DATETIME DEFAULT NULL,
+  `cancelled_at` DATETIME DEFAULT NULL,
+  `last_check_at` DATETIME DEFAULT NULL,
+  `check_count` INT UNSIGNED NOT NULL DEFAULT 0,
+  `ip_address` VARCHAR(45) DEFAULT NULL,
+  `user_agent` VARCHAR(255) DEFAULT NULL,
+  `notes` TEXT DEFAULT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uniq_topup_ref` (`ref_code`),
+  UNIQUE KEY `uniq_topup_provider_trx` (`provider`, `provider_trx_id`),
+  KEY `idx_topup_user` (`user_id`),
+  KEY `idx_topup_status` (`status`),
+  KEY `idx_topup_created` (`created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- =====================================================
+-- QRIS SETTINGS
+-- =====================================================
+CREATE TABLE IF NOT EXISTS `qris_settings` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `provider` VARCHAR(40) NOT NULL DEFAULT 'cashify',
+  `api_base_url` VARCHAR(255) NOT NULL DEFAULT 'https://cashify.my.id/api',
+  `api_key` VARCHAR(255) NOT NULL,
+  `qris_id` VARCHAR(80) NOT NULL,
+  `package_ids` VARCHAR(255) NOT NULL DEFAULT 'com.orderkuota.app',
+  `qr_render_url` VARCHAR(255) NOT NULL DEFAULT 'https://larabert-qrgen.hf.space/v1/create-qr-code',
+  `qr_size` VARCHAR(20) NOT NULL DEFAULT '500x500',
+  `qr_style` TINYINT UNSIGNED NOT NULL DEFAULT 2,
+  `qr_color` VARCHAR(10) NOT NULL DEFAULT '00D4FF',
+  `min_amount` DECIMAL(18,2) NOT NULL DEFAULT 10000,
+  `max_amount` DECIMAL(18,2) NOT NULL DEFAULT 50000000,
+  `qr_lifetime_minutes` INT UNSIGNED NOT NULL DEFAULT 15,
+  `polling_interval_seconds` INT UNSIGNED NOT NULL DEFAULT 5,
+  `use_unique_code` TINYINT(1) NOT NULL DEFAULT 1,
+  `service_fee_percent` DECIMAL(5,2) NOT NULL DEFAULT 0,
+  `service_fee_fixed` DECIMAL(18,2) NOT NULL DEFAULT 0,
+  `enabled` TINYINT(1) NOT NULL DEFAULT 1,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- =====================================================
+-- DAILY CHECK-INS (R1: Login streak 7 hari)
+-- =====================================================
+CREATE TABLE IF NOT EXISTS `daily_checkins` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `user_id` INT UNSIGNED NOT NULL,
+  `claim_date` DATE NOT NULL,
+  `day_in_streak` TINYINT UNSIGNED NOT NULL,
+  `amount` DECIMAL(18,2) NOT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uniq_checkin_user_date` (`user_id`,`claim_date`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `daily_checkin_settings` (
+  `day_number` TINYINT UNSIGNED NOT NULL,
+  `amount` DECIMAL(18,2) NOT NULL,
+  `is_special` TINYINT(1) NOT NULL DEFAULT 0,
+  PRIMARY KEY (`day_number`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- =====================================================
+-- SPIN WHEEL (R2)
+-- =====================================================
+CREATE TABLE IF NOT EXISTS `spin_settings` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `enabled` TINYINT(1) NOT NULL DEFAULT 1,
+  `free_spins_per_day` TINYINT UNSIGNED NOT NULL DEFAULT 1,
+  `cost_extra_spin` DECIMAL(18,2) NOT NULL DEFAULT 5000,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `spin_prizes` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `label` VARCHAR(50) NOT NULL,
+  `amount` DECIMAL(18,2) NOT NULL,
+  `probability` DECIMAL(5,2) NOT NULL,
+  `color` VARCHAR(10) NOT NULL DEFAULT '00D4FF',
+  `sort_order` INT NOT NULL DEFAULT 0,
+  `enabled` TINYINT(1) NOT NULL DEFAULT 1,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `spin_logs` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `user_id` INT UNSIGNED NOT NULL,
+  `prize_id` INT UNSIGNED DEFAULT NULL,
+  `amount` DECIMAL(18,2) NOT NULL,
+  `is_paid` TINYINT(1) NOT NULL DEFAULT 0,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_spin_user` (`user_id`,`created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- =====================================================
+-- DAILY QUEST (R3)
+-- =====================================================
+CREATE TABLE IF NOT EXISTS `quest_definitions` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `code` VARCHAR(40) NOT NULL,
+  `title` VARCHAR(100) NOT NULL,
+  `description` TEXT DEFAULT NULL,
+  `target_type` VARCHAR(40) NOT NULL,
+  `target_value` INT UNSIGNED NOT NULL DEFAULT 1,
+  `reward_amount` DECIMAL(18,2) NOT NULL,
+  `sort_order` INT NOT NULL DEFAULT 0,
+  `enabled` TINYINT(1) NOT NULL DEFAULT 1,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uniq_quest_code` (`code`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `user_quest_progress` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `user_id` INT UNSIGNED NOT NULL,
+  `quest_id` INT UNSIGNED NOT NULL,
+  `quest_date` DATE NOT NULL,
+  `progress` INT UNSIGNED NOT NULL DEFAULT 0,
+  `completed` TINYINT(1) NOT NULL DEFAULT 0,
+  `claimed` TINYINT(1) NOT NULL DEFAULT 0,
+  `claimed_at` DATETIME DEFAULT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uniq_user_quest_date` (`user_id`,`quest_id`,`quest_date`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- =====================================================
+-- MYSTERY BOX (R6)
+-- =====================================================
+CREATE TABLE IF NOT EXISTS `mystery_box_settings` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `enabled` TINYINT(1) NOT NULL DEFAULT 1,
+  `free_per_day` TINYINT UNSIGNED NOT NULL DEFAULT 1,
+  `paid_options` TEXT DEFAULT NULL,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `mystery_box_prizes` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `label` VARCHAR(50) NOT NULL,
+  `amount` DECIMAL(18,2) NOT NULL,
+  `probability` DECIMAL(5,2) NOT NULL,
+  `enabled` TINYINT(1) NOT NULL DEFAULT 1,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `mystery_box_logs` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `user_id` INT UNSIGNED NOT NULL,
+  `box_type` ENUM('free','paid') NOT NULL DEFAULT 'free',
+  `cost` DECIMAL(18,2) NOT NULL DEFAULT 0,
+  `prize_amount` DECIMAL(18,2) NOT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_mb_user` (`user_id`,`created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- =====================================================
+-- COIN HUNT GAME (G1)
+-- =====================================================
+CREATE TABLE IF NOT EXISTS `coin_hunt_settings` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `enabled` TINYINT(1) NOT NULL DEFAULT 1,
+  `max_per_day` DECIMAL(18,2) NOT NULL DEFAULT 2000,
+  `min_per_coin` DECIMAL(18,2) NOT NULL DEFAULT 50,
+  `max_per_coin` DECIMAL(18,2) NOT NULL DEFAULT 100,
+  `session_duration_seconds` INT UNSIGNED NOT NULL DEFAULT 30,
+  `coins_per_session` INT UNSIGNED NOT NULL DEFAULT 20,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `coin_hunt_logs` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `user_id` INT UNSIGNED NOT NULL,
+  `play_date` DATE NOT NULL,
+  `coins_caught` INT UNSIGNED NOT NULL DEFAULT 0,
+  `total_amount` DECIMAL(18,2) NOT NULL DEFAULT 0,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uniq_coinhunt_user_date` (`user_id`,`play_date`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- =====================================================
+-- ACHIEVEMENTS (R4 Badges)
+-- =====================================================
+CREATE TABLE IF NOT EXISTS `achievements` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `code` VARCHAR(40) NOT NULL,
+  `name` VARCHAR(100) NOT NULL,
+  `description` TEXT DEFAULT NULL,
+  `icon` VARCHAR(40) NOT NULL DEFAULT 'trophy',
+  `target_type` VARCHAR(40) NOT NULL,
+  `target_value` BIGINT UNSIGNED NOT NULL DEFAULT 1,
+  `reward_amount` DECIMAL(18,2) NOT NULL DEFAULT 0,
+  `sort_order` INT NOT NULL DEFAULT 0,
+  `enabled` TINYINT(1) NOT NULL DEFAULT 1,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uniq_achievement_code` (`code`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `user_achievements` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `user_id` INT UNSIGNED NOT NULL,
+  `achievement_id` INT UNSIGNED NOT NULL,
+  `progress` BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  `unlocked` TINYINT(1) NOT NULL DEFAULT 0,
+  `unlocked_at` DATETIME DEFAULT NULL,
+  `claimed` TINYINT(1) NOT NULL DEFAULT 0,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uniq_user_achievement` (`user_id`,`achievement_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- =====================================================
+-- ACTIVITY FEED (live feed di home)
+-- =====================================================
+CREATE TABLE IF NOT EXISTS `activity_feed` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `user_id` INT UNSIGNED DEFAULT NULL,
+  `username_masked` VARCHAR(30) NOT NULL,
+  `event_type` VARCHAR(40) NOT NULL,
+  `amount` DECIMAL(18,2) DEFAULT NULL,
+  `meta` TEXT DEFAULT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_feed_created` (`created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- =====================================================
+-- FLASH SALES (M1)
+-- =====================================================
+CREATE TABLE IF NOT EXISTS `flash_sales` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `product_id` INT UNSIGNED NOT NULL,
+  `discount_percent` DECIMAL(5,2) NOT NULL,
+  `start_at` DATETIME NOT NULL,
+  `end_at` DATETIME NOT NULL,
+  `quota` INT UNSIGNED NOT NULL DEFAULT 0,
+  `used_quota` INT UNSIGNED NOT NULL DEFAULT 0,
+  `enabled` TINYINT(1) NOT NULL DEFAULT 1,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- =====================================================
+-- LUCKY DRAW (Saran A)
+-- =====================================================
+CREATE TABLE IF NOT EXISTS `lucky_draws` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `name` VARCHAR(100) NOT NULL,
+  `description` TEXT DEFAULT NULL,
+  `period_start` DATE NOT NULL,
+  `period_end` DATE NOT NULL,
+  `prize_top1` DECIMAL(18,2) NOT NULL DEFAULT 500000,
+  `prize_top2` DECIMAL(18,2) NOT NULL DEFAULT 200000,
+  `prize_top3` DECIMAL(18,2) NOT NULL DEFAULT 100000,
+  `ticket_cost` DECIMAL(18,2) NOT NULL DEFAULT 0,
+  `auto_ticket` TINYINT(1) NOT NULL DEFAULT 1,
+  `winners_drawn` TINYINT(1) NOT NULL DEFAULT 0,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `lucky_draw_tickets` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `draw_id` INT UNSIGNED NOT NULL,
+  `user_id` INT UNSIGNED NOT NULL,
+  `ticket_count` INT UNSIGNED NOT NULL DEFAULT 1,
+  `is_winner` TINYINT(1) NOT NULL DEFAULT 0,
+  `winner_rank` TINYINT UNSIGNED DEFAULT NULL,
+  `prize_amount` DECIMAL(18,2) DEFAULT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uniq_draw_user` (`draw_id`,`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- =====================================================
+-- MINING SYSTEM v2 - kolom tambahan untuk user_products
+-- =====================================================
+ALTER TABLE `user_products`
+  ADD COLUMN IF NOT EXISTS `mining_started_at` DATETIME DEFAULT NULL AFTER `next_claim_at`,
+  ADD COLUMN IF NOT EXISTS `mining_finished_at` DATETIME DEFAULT NULL AFTER `mining_started_at`,
+  ADD COLUMN IF NOT EXISTS `last_mining_date` DATE DEFAULT NULL AFTER `mining_finished_at`,
+  ADD COLUMN IF NOT EXISTS `mining_state` ENUM('idle','mining','done_today','missed') NOT NULL DEFAULT 'idle' AFTER `last_mining_date`;
+
+-- mining_logs sudah ada, tambah kolom status
+ALTER TABLE `mining_logs`
+  ADD COLUMN IF NOT EXISTS `status` ENUM('mining','done','missed') NOT NULL DEFAULT 'done' AFTER `claim_date`,
+  ADD COLUMN IF NOT EXISTS `started_at` DATETIME DEFAULT NULL AFTER `status`,
+  ADD COLUMN IF NOT EXISTS `finished_at` DATETIME DEFAULT NULL AFTER `started_at`;
+
+-- =====================================================
+-- TEAM MEMBERS
+-- =====================================================
+CREATE TABLE IF NOT EXISTS `team_members` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `name` VARCHAR(100) NOT NULL,
+  `position` VARCHAR(80) NOT NULL,
+  `bio` TEXT DEFAULT NULL,
+  `photo` VARCHAR(255) DEFAULT NULL,
+  `linkedin` VARCHAR(255) DEFAULT NULL,
+  `twitter` VARCHAR(255) DEFAULT NULL,
+  `sort_order` INT NOT NULL DEFAULT 0,
+  `status` ENUM('active','inactive') NOT NULL DEFAULT 'active',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- =====================================================
+-- APP RELEASES (Download APK)
+-- =====================================================
+CREATE TABLE IF NOT EXISTS `app_releases` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `version` VARCHAR(40) NOT NULL,
+  `download_url` VARCHAR(500) NOT NULL,
+  `file_size_kb` INT UNSIGNED DEFAULT NULL,
+  `changelog` TEXT DEFAULT NULL,
+  `min_android_version` VARCHAR(20) DEFAULT NULL,
+  `is_latest` TINYINT(1) NOT NULL DEFAULT 0,
+  `released_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- =====================================================
+-- COMMUNITY CHAT (S2)
+-- =====================================================
+CREATE TABLE IF NOT EXISTS `community_chat_messages` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `user_id` INT UNSIGNED NOT NULL,
+  `message` TEXT NOT NULL,
+  `is_pinned` TINYINT(1) NOT NULL DEFAULT 0,
+  `is_deleted` TINYINT(1) NOT NULL DEFAULT 0,
+  `deleted_by` INT UNSIGNED DEFAULT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_chat_created` (`created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- =====================================================
+-- WATCH & EARN (Saran B)
+-- =====================================================
+CREATE TABLE IF NOT EXISTS `watch_videos` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `title` VARCHAR(150) NOT NULL,
+  `video_url` VARCHAR(500) NOT NULL,
+  `thumbnail` VARCHAR(255) DEFAULT NULL,
+  `duration_seconds` INT UNSIGNED NOT NULL DEFAULT 30,
+  `reward_amount` DECIMAL(18,2) NOT NULL DEFAULT 100,
+  `enabled` TINYINT(1) NOT NULL DEFAULT 1,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `watch_logs` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `user_id` INT UNSIGNED NOT NULL,
+  `video_id` INT UNSIGNED NOT NULL,
+  `play_date` DATE NOT NULL,
+  `reward_amount` DECIMAL(18,2) NOT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_watch_user_date` (`user_id`,`play_date`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- =====================================================
+-- FIRST TOPUP TRACKER
+-- =====================================================
+CREATE TABLE IF NOT EXISTS `first_topup_claims` (
+  `user_id` INT UNSIGNED NOT NULL,
+  `bonus_amount` DECIMAL(18,2) NOT NULL,
+  `claimed_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- =====================================================
+-- USERS - tambahan kolom v2
+-- =====================================================
+ALTER TABLE `users`
+  ADD COLUMN IF NOT EXISTS `birthday` DATE DEFAULT NULL AFTER `phone`,
+  ADD COLUMN IF NOT EXISTS `theme_pref` ENUM('dark','light','auto') NOT NULL DEFAULT 'dark' AFTER `avatar`,
+  ADD COLUMN IF NOT EXISTS `sound_enabled` TINYINT(1) NOT NULL DEFAULT 1 AFTER `theme_pref`,
+  ADD COLUMN IF NOT EXISTS `last_checkin_date` DATE DEFAULT NULL AFTER `sound_enabled`,
+  ADD COLUMN IF NOT EXISTS `current_streak` INT UNSIGNED NOT NULL DEFAULT 0 AFTER `last_checkin_date`,
+  ADD COLUMN IF NOT EXISTS `mining_streak` INT UNSIGNED NOT NULL DEFAULT 0 AFTER `current_streak`,
+  ADD COLUMN IF NOT EXISTS `total_referral_pending` DECIMAL(18,2) NOT NULL DEFAULT 0 AFTER `total_purchase`,
+  ADD COLUMN IF NOT EXISTS `bonus_count_paid` INT UNSIGNED NOT NULL DEFAULT 0 AFTER `total_referral_pending`;
+
+SET FOREIGN_KEY_CHECKS = 1;
+
+-- =====================================================
+-- SEED DATA v2
+-- =====================================================
+
+-- QRIS Settings (Cashify default)
+INSERT INTO `qris_settings` (`provider`,`api_base_url`,`api_key`,`qris_id`,`package_ids`,`qr_style`,`qr_color`,`min_amount`,`max_amount`,`qr_lifetime_minutes`,`enabled`)
+VALUES ('cashify','https://cashify.my.id/api','cashify_261885e5c5f830e68f929de05e3bfdf72e118d859edc5419472f79a813eed3ea','1b935c41-bf43-4075-8f57-56b6cbfa2d07','com.orderkuota.app',2,'00D4FF',10000,50000000,15,1);
+
+-- Daily Check-in 7 hari (max Rp 2.000 di Day 7)
+INSERT INTO `daily_checkin_settings` (`day_number`,`amount`,`is_special`) VALUES
+(1,100.00,0),(2,200.00,0),(3,300.00,0),(4,500.00,0),(5,800.00,0),(6,1200.00,0),(7,2000.00,1);
+
+-- Spin Settings
+INSERT INTO `spin_settings` (`enabled`,`free_spins_per_day`,`cost_extra_spin`) VALUES (1,1,5000);
+
+-- Spin Prizes (probability total 100%)
+INSERT INTO `spin_prizes` (`label`,`amount`,`probability`,`color`,`sort_order`,`enabled`) VALUES
+('Rp 100',100.00,30.00,'9CA3AF',1,1),
+('Rp 200',200.00,25.00,'00D4FF',2,1),
+('Rp 300',300.00,20.00,'7B2FFF',3,1),
+('Rp 500',500.00,15.00,'2DD881',4,1),
+('Rp 1.000',1000.00,8.00,'FFB72B',5,1),
+('Rp 2.000',2000.00,2.00,'FFD700',6,1);
+
+-- Quest Definitions (5 default quests)
+INSERT INTO `quest_definitions` (`code`,`title`,`description`,`target_type`,`target_value`,`reward_amount`,`sort_order`,`enabled`) VALUES
+('login_today','Login Hari Ini','Login ke akun NOXARA hari ini','login',1,100.00,1,1),
+('claim_mining','Klaim Mining','Klaim profit mining minimal 1 paket hari ini','mining_claim',1,200.00,2,1),
+('view_products','Lihat Halaman Produk','Buka halaman produk investasi','page_view',1,100.00,3,1),
+('share_referral','Share Referral','Share kode referral via tombol share','referral_share',1,500.00,4,1),
+('topup_min','Top Up Saldo','Lakukan top up minimal Rp 50.000','topup',50000,2000.00,5,1);
+
+-- Mystery Box Settings & Prizes
+INSERT INTO `mystery_box_settings` (`enabled`,`free_per_day`,`paid_options`) VALUES (1,1,'[5000,25000]');
+
+INSERT INTO `mystery_box_prizes` (`label`,`amount`,`probability`,`enabled`) VALUES
+('Rp 100',100.00,35.00,1),
+('Rp 250',250.00,25.00,1),
+('Rp 500',500.00,20.00,1),
+('Rp 1.000',1000.00,12.00,1),
+('Rp 1.500',1500.00,5.00,1),
+('Rp 2.000',2000.00,3.00,1);
+
+-- Coin Hunt
+INSERT INTO `coin_hunt_settings` (`enabled`,`max_per_day`,`min_per_coin`,`max_per_coin`,`session_duration_seconds`,`coins_per_session`)
+VALUES (1,2000.00,50.00,100.00,30,20);
+
+-- Achievements
+INSERT INTO `achievements` (`code`,`name`,`description`,`icon`,`target_type`,`target_value`,`reward_amount`,`sort_order`,`enabled`) VALUES
+('first_login','Pendatang Baru','Login pertama kali','star',  'login_count',1,100,1,1),
+('first_purchase','Investor Pemula','Beli paket pertama','rocket','purchase_count',1,500,2,1),
+('first_mining','Miner Pemula','Klaim mining pertama','mining','mining_count',1,200,3,1),
+('streak_7','Konsisten 7 Hari','Login 7 hari berturut-turut','flag','login_streak',7,1000,4,1),
+('streak_30','Sebulan Aktif','Login 30 hari berturut-turut','crown','login_streak',30,2000,5,1),
+('mining_30','Miner Tekun','30x mining','target','mining_count',30,2000,6,1),
+('mining_streak_7','Mining Streak 7','Mining 7 hari berturut','zap','mining_streak',7,500,7,1),
+('topup_first','First Top Up','Topup pertama','coin','topup_count',1,500,8,1),
+('refer_1','Mengajak Teman','Punya 1 downline aktif','users','referral_count',1,500,9,1),
+('refer_10','Influencer','Punya 10 downline','users','referral_count',10,2000,10,1),
+('vip_1','VIP 1','Naik VIP 1','crown','vip_level',1,500,11,1),
+('vip_2','VIP 2','Naik VIP 2','crown','vip_level',2,1000,12,1),
+('vip_3','VIP 3 - Diamond','Mencapai VIP 3','gold','vip_level',3,2000,13,1);
+
+-- Default Team Members
+INSERT INTO `team_members` (`name`,`position`,`bio`,`sort_order`,`status`) VALUES
+('Andika Pratama','CEO & Founder','Berpengalaman 10 tahun di bidang fintech dan investasi digital. Memimpin NOXARA dengan visi membuat investasi accessible untuk semua.',1,'active'),
+('Sari Wijaya','Chief Operating Officer','Mengawasi operasional harian platform dan memastikan layanan berjalan lancar.',2,'active'),
+('Budi Santoso','Head of Technology','Lead engineer dengan keahlian sistem keamanan & blockchain.',3,'active'),
+('Dewi Lestari','Head of Marketing','Strategi pemasaran dan pengembangan komunitas investor NOXARA.',4,'active'),
+('Rudi Hartono','Customer Success','Pemimpin tim customer support yang siap 24/7 melayani investor.',5,'active');
+
+-- Default app release placeholder
+INSERT INTO `app_releases` (`version`,`download_url`,`file_size_kb`,`changelog`,`min_android_version`,`is_latest`)
+VALUES ('1.0.0','/uploads/app/noxara.apk',5120,'Versi awal NOXARA Android Application.','7.0',1);
+
+-- First Lucky Draw
+INSERT INTO `lucky_draws` (`name`,`description`,`period_start`,`period_end`,`prize_top1`,`prize_top2`,`prize_top3`,`auto_ticket`)
+VALUES ('Lucky Draw Mingguan','Tiket otomatis untuk semua user aktif',CURDATE(),DATE_ADD(CURDATE(),INTERVAL 7 DAY),500000,200000,100000,1);
+
+-- Welcome popup default with image trigger
+UPDATE `popup_settings` SET `image`='/assets/img/illustrations/welcome-mining.svg' WHERE `popup_key`='welcome';
+
+-- Update settings tambahan v2
+INSERT INTO `settings` (`key_name`,`value`,`category`) VALUES
+('app_apk_url','/uploads/app/noxara.apk','general'),
+('app_version','1.0.0','general'),
+('first_topup_bonus_percent','50','promo'),
+('first_topup_bonus_max','100000','promo'),
+('cashback_saturday_percent','5','promo'),
+('cashback_saturday_max','5000','promo'),
+('cashback_sunday_percent','5','promo'),
+('cashback_sunday_max','5000','promo'),
+('birthday_bonus_amount','2000','promo'),
+('mining_duration_hours','2','mining'),
+('mining_reset_hour','0','mining'),
+('mining_reset_minute','1','mining'),
+('referral_share_text','Daftar di NOXARA pakai kode referral saya, dapat bonus saldo Rp 10.000! Yuk gabung','referral'),
+('captcha_type','slider','security'),
+('community_chat_enabled','1','feature'),
+('community_chat_min_vip','0','feature'),
+('hero_topup_total','28400000000','stats'),
+('feed_max_items','20','feature'),
+('logo_text','NOXARA','general')
+ON DUPLICATE KEY UPDATE value=VALUES(value);

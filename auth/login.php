@@ -7,40 +7,46 @@ $error = null;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_require();
-    $username = clean_input($_POST['username'] ?? '');
-    $password = (string)($_POST['password'] ?? '');
-
-    if ($username === '' || $password === '') {
-        $error = 'Username dan password wajib diisi';
+    if (!captcha_check_post()) {
+        $error = 'Captcha tidak valid. Geser slider dengan benar.';
     } else {
-        $locked = check_login_locked($username);
-        if ($locked) {
-            $error = $locked;
-            db_execute(
-                "INSERT INTO user_login_logs (username, ip_address, user_agent, status) VALUES (?, ?, ?, 'locked')",
-                'sss',
-                [$username, client_ip(), user_agent()]
-            );
+        $username = clean_input($_POST['username'] ?? '');
+        $password = (string)($_POST['password'] ?? '');
+
+        if ($username === '' || $password === '') {
+            $error = 'Username dan password wajib diisi';
         } else {
-            $u = db_fetch(
-                "SELECT * FROM users WHERE username = ? OR email = ? OR phone = ? LIMIT 1",
-                'sss', [$username, $username, $username]
-            );
-            if (!$u || !password_verify_safe($password, $u['password'])) {
-                if ($u) bump_failed_login((int)$u['id']);
+            $locked = check_login_locked($username);
+            if ($locked) {
+                $error = $locked;
                 db_execute(
-                    "INSERT INTO user_login_logs (user_id, username, ip_address, user_agent, status) VALUES (?, ?, ?, ?, 'failed')",
-                    'isss', [$u['id'] ?? null, $username, client_ip(), user_agent()]
+                    "INSERT INTO user_login_logs (username, ip_address, user_agent, status) VALUES (?, ?, ?, 'locked')",
+                    'sss',
+                    [$username, client_ip(), user_agent()]
                 );
-                $error = 'Username atau password salah';
-            } elseif ($u['status'] === 'blocked') {
-                $error = 'Akun Anda diblokir. Hubungi admin.';
-            } elseif (!empty($u['locked_until']) && strtotime($u['locked_until']) > time()) {
-                $error = 'Akun terkunci sementara. Coba lagi nanti.';
             } else {
-                login_user((int)$u['id']);
-                flash_set('success', 'Selamat datang kembali, ' . $u['username'] . '!', 'Login Berhasil');
-                redirect('/pages/dashboard.php');
+                $u = db_fetch(
+                    "SELECT * FROM users WHERE username = ? OR email = ? OR phone = ? LIMIT 1",
+                    'sss', [$username, $username, $username]
+                );
+                if (!$u || !password_verify_safe($password, $u['password'])) {
+                    if ($u) bump_failed_login((int)$u['id']);
+                    db_execute(
+                        "INSERT INTO user_login_logs (user_id, username, ip_address, user_agent, status) VALUES (?, ?, ?, ?, 'failed')",
+                        'isss', [$u['id'] ?? null, $username, client_ip(), user_agent()]
+                    );
+                    $error = 'Username atau password salah';
+                } elseif ($u['status'] === 'blocked') {
+                    $error = 'Akun Anda diblokir. Hubungi admin.';
+                } elseif (!empty($u['locked_until']) && strtotime($u['locked_until']) > time()) {
+                    $error = 'Akun terkunci sementara. Coba lagi nanti.';
+                } else {
+                    login_user((int)$u['id']);
+                    quest_progress((int)$u['id'], 'login_today', 1);
+                    achievement_check((int)$u['id'], 'login_count', 1);
+                    flash_set('success', 'Selamat datang kembali, ' . $u['username'] . '!', 'Login Berhasil');
+                    redirect('/pages/dashboard.php');
+                }
             }
         }
     }
@@ -84,6 +90,7 @@ include INCLUDES_PATH . '/header.php';
         <span></span>
         <a href="<?= e(url('auth/forgot_password.php')) ?>">Lupa password?</a>
       </div>
+      <?= captcha_render() ?>
       <button type="submit" class="btn btn-primary btn-block">Masuk</button>
     </form>
     <div class="text-center mt-16">
