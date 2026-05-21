@@ -48,3 +48,8 @@ require_once ROOT_PATH . '/includes/referral.php';
 require_once ROOT_PATH . '/includes/notification.php';
 require_once ROOT_PATH . '/includes/mining.php';
 require_once ROOT_PATH . '/includes/upload.php';
+require_once ROOT_PATH . '/includes/captcha.php';
+require_once ROOT_PATH . '/includes/topup.php';
+require_once ROOT_PATH . '/includes/activity_feed.php';
+require_once ROOT_PATH . '/includes/achievement.php';
+require_once ROOT_PATH . '/includes/daily_bonus.php';

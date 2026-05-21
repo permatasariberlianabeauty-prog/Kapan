@@ -45,3 +45,30 @@ define('STATUS_COMPLETED', 'completed');
 define('ROLE_SUPERADMIN', 'superadmin');
 define('ROLE_CS', 'cs');
 define('ROLE_FINANCE', 'finance');
+
+
+
+// ============ v2 ADDITIONAL CONSTANTS ============
+define('TX_TOPUP', 'topup');
+define('TX_TOPUP_FEE', 'topup_fee');
+define('TX_TOPUP_BONUS', 'topup_bonus');
+define('TX_BONUS_CHECKIN', 'bonus_checkin');
+define('TX_BONUS_SPIN', 'bonus_spin');
+define('TX_BONUS_QUEST', 'bonus_quest');
+define('TX_BONUS_MYSTERY', 'bonus_mystery');
+define('TX_BONUS_COIN_HUNT', 'bonus_coin_hunt');
+define('TX_BONUS_ACHIEVEMENT', 'bonus_achievement');
+define('TX_BONUS_BIRTHDAY', 'bonus_birthday');
+define('TX_BONUS_FIRST_TOPUP', 'bonus_first_topup');
+define('TX_BONUS_CASHBACK', 'bonus_cashback');
+define('TX_BONUS_LUCKY_DRAW', 'bonus_lucky_draw');
+define('TX_BONUS_WATCH_EARN', 'bonus_watch_earn');
+define('TX_MINING_START', 'mining_start');
+
+define('MINING_DURATION_HOURS', 2);
+define('MINING_RESET_HOUR', 0);
+define('MINING_RESET_MINUTE', 1);
+
+define('CAPTCHA_TYPE_SLIDER', 'slider');
+define('CAPTCHA_TOLERANCE_PX', 8);
+define('CAPTCHA_MIN_DRAG_MS', 300);

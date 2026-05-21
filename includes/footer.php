@@ -30,6 +30,8 @@ window.NOXARA.user = <?= current_user() ? json_encode([
 <script src="<?= e(asset_url('assets/js/mobile.js')) ?>"></script>
 <script src="<?= e(asset_url('assets/js/countdown.js')) ?>"></script>
 <script src="<?= e(asset_url('assets/js/animations.js')) ?>"></script>
+<script src="<?= e(asset_url('assets/js/animations-pro.js')) ?>"></script>
+<script src="<?= e(asset_url('assets/js/slider-captcha.js')) ?>"></script>
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function() {
