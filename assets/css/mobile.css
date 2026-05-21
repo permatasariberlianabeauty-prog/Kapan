@@ -1,0 +1,190 @@
+/* ========================================
+   NOXARA - Mobile-first overrides
+   Targeting 360px, 390px, 430px screens
+   ======================================== */
+
+/* Base mobile assumes <480px */
+@media (max-width: 379px) {
+  html, body { font-size: 14px; }
+  .balance-amount { font-size: 1.7rem; }
+  .product-meta .pm-value { font-size: 12px; }
+  .stat-card .stat-value { font-size: .98rem; }
+  .fab-actions { grid-template-columns: repeat(3, 1fr); }
+  .input-pin input { width: 38px; height: 48px; font-size: 1.2rem; }
+  .app-main { padding: 12px 12px calc(var(--bottom-nav-h) + var(--safe-bottom) + 24px); }
+}
+
+/* iPhone Mini & similar */
+@media (min-width: 380px) and (max-width: 410px) {
+  html, body { font-size: 15px; }
+}
+
+/* iPhone Pro Max & similar */
+@media (min-width: 411px) {
+  html, body { font-size: 15.5px; }
+}
+
+/* Larger phones / small tablets */
+@media (min-width: 600px) {
+  .container { max-width: 540px; }
+  .balance-card { padding: 24px; }
+  .balance-amount { font-size: 2.2rem; }
+}
+
+/* Hero section (landing) */
+.hero-section {
+  position: relative;
+  padding: 24px 16px 32px;
+  background:
+    radial-gradient(circle at 20% 10%, rgba(0,212,255,.18), transparent 50%),
+    radial-gradient(circle at 80% 90%, rgba(123,47,255,.18), transparent 50%),
+    var(--bg-base);
+  border-radius: 0 0 28px 28px;
+  border-bottom: 1px solid var(--border-soft);
+  overflow: hidden;
+}
+.hero-eyebrow {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 10px;
+  background: rgba(0,212,255,.1);
+  border: 1px solid rgba(0,212,255,.3);
+  border-radius: 999px;
+  font-size: 11px; font-weight: 700; color: var(--accent-cyan);
+  letter-spacing: .08em; text-transform: uppercase;
+}
+.hero-title {
+  font-family: var(--font-display);
+  font-size: 2rem; line-height: 1.05; font-weight: 800;
+  margin: 12px 0 8px;
+  background: var(--gradient-primary);
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.hero-subtitle { color: var(--text-secondary); margin-bottom: 18px; font-size: .95rem; }
+.hero-cta { display: flex; gap: 10px; flex-wrap: wrap; }
+
+.hero-stats {
+  display: grid; grid-template-columns: repeat(2, 1fr);
+  gap: 8px; margin-top: 22px;
+}
+.hero-stats .hs-card {
+  background: rgba(15,22,41,.7);
+  border: 1px solid var(--border-soft);
+  border-radius: 16px;
+  padding: 12px;
+  backdrop-filter: blur(10px);
+}
+.hero-stats .hs-num {
+  font-family: var(--font-mono); font-size: 1.2rem; font-weight: 800;
+  color: var(--accent-cyan);
+}
+.hero-stats .hs-label { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+/* Mining animation visual */
+.mining-visual {
+  position: relative;
+  height: 200px;
+  margin: 16px 0;
+  border-radius: 20px;
+  background:
+    radial-gradient(circle at 50% 50%, rgba(123,47,255,.15), transparent 60%),
+    var(--bg-elev-1);
+  border: 1px solid var(--border-soft);
+  overflow: hidden;
+}
+.mining-visual .robot {
+  position: absolute; left: 50%; top: 50%;
+  transform: translate(-50%, -50%);
+  width: 80px; height: 100px;
+  background: linear-gradient(180deg, #1B2548 0%, #00D4FF 100%);
+  border-radius: 16px 16px 32px 32px;
+  animation: nox-float 3s ease-in-out infinite;
+  box-shadow: 0 0 40px rgba(0,212,255,.4);
+}
+.mining-visual .robot::before, .mining-visual .robot::after {
+  content: ''; position: absolute;
+  width: 12px; height: 12px;
+  background: #fff;
+  border-radius: 50%;
+  top: 30px;
+  box-shadow: 0 0 12px rgba(255,255,255,.8);
+}
+.mining-visual .robot::before { left: 18px; }
+.mining-visual .robot::after  { right: 18px; }
+.mining-visual .coin {
+  position: absolute;
+  width: 22px; height: 22px;
+  background: radial-gradient(circle at 30% 30%, #FFE066, #FFB72B);
+  border-radius: 50%;
+  top: -20px;
+  box-shadow: 0 0 10px rgba(255,183,43,.6);
+  animation: nox-coin-fall 2.5s ease-in infinite;
+}
+.mining-visual .coin:nth-child(2) { left: 28%; animation-delay: 0s; }
+.mining-visual .coin:nth-child(3) { left: 52%; animation-delay: .5s; }
+.mining-visual .coin:nth-child(4) { left: 72%; animation-delay: 1s; }
+.mining-visual .coin:nth-child(5) { left: 38%; animation-delay: 1.5s; }
+.mining-visual .scan-line {
+  position: absolute; left: 0; right: 0; top: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--accent-cyan), transparent);
+  animation: nox-scan 3s ease-in-out infinite;
+}
+
+/* Tablet up */
+@media (min-width: 720px) {
+  .hero-stats { grid-template-columns: repeat(4, 1fr); }
+  .hero-title { font-size: 2.6rem; }
+  .mining-visual { height: 260px; }
+  .mining-visual .robot { width: 110px; height: 140px; }
+}
+
+/* Desktop tweaks - sembunyikan FAB-only behavior, tetap mobile-first */
+@media (min-width: 1024px) {
+  .app-main { max-width: 720px; margin: 0 auto; padding-bottom: 40px; }
+  .bottom-nav { max-width: 720px; left: 50%; transform: translateX(-50%); border-radius: 22px 22px 0 0; }
+}
+
+/* Admin layout - basic responsive table */
+.admin-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.admin-table {
+  width: 100%; min-width: 640px;
+  border-collapse: collapse;
+  background: var(--bg-elev-1);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.admin-table th, .admin-table td {
+  padding: 10px 12px; text-align: left;
+  border-bottom: 1px solid var(--border-soft);
+  font-size: 13px;
+}
+.admin-table th {
+  background: var(--bg-elev-2);
+  font-weight: 700; color: var(--text-secondary);
+  text-transform: uppercase; font-size: 11px; letter-spacing: .08em;
+}
+.admin-table tr:last-child td { border-bottom: 0; }
+.admin-table .col-actions { white-space: nowrap; }
+
+.admin-grid {
+  display: grid; grid-template-columns: 1fr; gap: 12px;
+}
+@media (min-width: 720px) {
+  .admin-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (min-width: 1024px) {
+  .admin-grid-3 { grid-template-columns: repeat(3, 1fr); }
+  .admin-grid-4 { grid-template-columns: repeat(4, 1fr); }
+}
+
+/* Admin header sederhana untuk mobile */
+.admin-topbar {
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px 12px;
+  background: rgba(10,14,26,.85); backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--border-soft);
+  position: sticky; top: 0; z-index: 50;
+}
+.admin-topbar .brand-text { font-size: 1rem; }
+.admin-side-toggle { background: transparent; border: 0; color: var(--text-primary); cursor: pointer; }
