@@ -12,7 +12,10 @@ $refCode = strtoupper(clean_input($_GET['ref'] ?? ($_POST['ref_code'] ?? '')));
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_require();
-    $username = strtolower(clean_input($_POST['username'] ?? ''));
+    if (!captcha_check_post()) {
+        $error = 'Captcha tidak valid. Geser slider dengan benar.';
+    } else {
+        $username = strtolower(clean_input($_POST['username'] ?? ''));
     $email    = strtolower(clean_input($_POST['email'] ?? ''));
     $phone    = only_digits($_POST['phone'] ?? '');
     $fullName = clean_input($_POST['full_name'] ?? '');
@@ -100,6 +103,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
     }
+    } // close captcha else
 }
 
 $pageTitle = 'Daftar - ' . APP_NAME;
@@ -149,6 +153,7 @@ include INCLUDES_PATH . '/header.php';
         <label class="form-label">Kode Referral <span class="text-muted">(opsional)</span></label>
         <input type="text" name="ref_code" class="form-control" maxlength="20" value="<?= e($refCode) ?>" style="text-transform:uppercase;">
       </div>
+      <?= captcha_render() ?>
       <button type="submit" class="btn btn-primary btn-block">Daftar Sekarang</button>
     </form>
     <div class="text-center mt-16">

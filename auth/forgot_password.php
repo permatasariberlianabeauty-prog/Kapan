@@ -8,8 +8,11 @@ $error = null;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_require();
-    $username = clean_input($_POST['username'] ?? '');
-    if ($username === '') {
+    if (!captcha_check_post()) {
+        $error = 'Captcha tidak valid. Geser slider dengan benar.';
+    } else {
+        $username = clean_input($_POST['username'] ?? '');
+        if ($username === '') {
         $error = 'Masukkan username/email/no HP.';
     } else {
         $u = db_fetch("SELECT id, username FROM users WHERE username = ? OR email = ? OR phone = ? LIMIT 1",
@@ -38,6 +41,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $success = 'Permintaan reset password Anda telah diterima. Silakan hubungi admin via WhatsApp/Kontak untuk proses lebih lanjut.';
         }
     }
+    } // close captcha else
 }
 
 $pageTitle = 'Lupa Password - ' . APP_NAME;
@@ -61,6 +65,7 @@ include INCLUDES_PATH . '/header.php';
         <label class="form-label">Username / Email / No. HP</label>
         <input type="text" name="username" class="form-control" required>
       </div>
+      <?= captcha_render() ?>
       <button type="submit" class="btn btn-primary btn-block">Kirim Permintaan</button>
     </form>
     <div class="text-center mt-16">

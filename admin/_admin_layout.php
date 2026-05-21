@@ -26,6 +26,8 @@ function admin_render_header(string $title, string $active = '', array $extras =
         ['key' => 'dashboard',   'href' => '/admin/index.php',              'label' => 'Dashboard',         'icon' => 'home'],
         ['key' => 'members',     'href' => '/admin/members.php',            'label' => 'Member',            'icon' => 'users'],
         ['key' => 'withdrawals', 'href' => '/admin/withdrawals.php',        'label' => 'Penarikan',         'icon' => 'wallet', 'badge' => $unread],
+        ['key' => 'topups',      'href' => '/admin/topups.php',             'label' => 'Topup QRIS',        'icon' => 'card'],
+        ['key' => 'qris',        'href' => '/admin/qris_settings.php',      'label' => 'QRIS Settings',     'icon' => 'settings'],
         ['key' => 'wallet_adj',  'href' => '/admin/wallet_adjustments.php', 'label' => 'Koreksi Saldo',     'icon' => 'edit'],
         ['key' => 'products',    'href' => '/admin/products.php',           'label' => 'Produk',            'icon' => 'package'],
         ['key' => 'vouchers',    'href' => '/admin/vouchers.php',           'label' => 'Voucher',           'icon' => 'ticket'],
