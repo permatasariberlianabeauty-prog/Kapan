@@ -1,0 +1,65 @@
+# NOXARA - Apache config
+# Drop in public_html / web root for shared hosting (cPanel/Apache).
+
+Options -Indexes
+DirectoryIndex index.php
+
+<IfModule mod_rewrite.c>
+RewriteEngine On
+
+# Force HTTPS (uncomment kalau punya SSL)
+# RewriteCond %{HTTPS} !=on
+# RewriteRule ^(.*)$ https://%{HTTP_HOST}/$1 [R=301,L]
+
+# Block sensitive paths
+RewriteRule ^config/ - [F,L]
+RewriteRule ^logs/ - [F,L]
+RewriteRule ^backups/ - [F,L]
+RewriteRule ^database/ - [F,L]
+RewriteRule \.(env|sql|log|md|gitkeep)$ - [F,L]
+
+# Pretty 404
+ErrorDocument 404 /errors/404.php
+ErrorDocument 500 /errors/500.php
+ErrorDocument 503 /errors/maintenance.php
+</IfModule>
+
+# Static asset caching & MIME
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresByType text/css                 "access plus 30 days"
+  ExpiresByType application/javascript   "access plus 30 days"
+  ExpiresByType image/svg+xml            "access plus 30 days"
+  ExpiresByType image/png                "access plus 30 days"
+  ExpiresByType image/webp               "access plus 30 days"
+  ExpiresByType image/jpeg               "access plus 30 days"
+  ExpiresByType font/woff                "access plus 30 days"
+  ExpiresByType font/woff2               "access plus 30 days"
+</IfModule>
+
+<IfModule mod_headers.c>
+  Header set X-Frame-Options "SAMEORIGIN"
+  Header set X-Content-Type-Options "nosniff"
+  Header set Referrer-Policy "strict-origin-when-cross-origin"
+  Header set Permissions-Policy "interest-cohort=(), camera=(), microphone=()"
+</IfModule>
+
+# Block direct execution of sensitive includes/cron files
+<FilesMatch "\.(env|sql|md|log)$">
+  Require all denied
+</FilesMatch>
+
+<Files "config.php">
+  Require all denied
+</Files>
+
+<Files "bootstrap.php">
+  Require all denied
+</Files>
+
+# Block PHP execution in upload folders
+<Directory "uploads">
+  <FilesMatch "\.(php|phtml|phar|pl|py|sh)$">
+    Require all denied
+  </FilesMatch>
+</Directory>
